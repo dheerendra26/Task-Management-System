@@ -10,10 +10,11 @@ import { TasksController } from './tasks.controller';
 import { TasksService } from './tasks.service';
 import { Label } from '../entities/label.entity';
 import { CollaborationModule } from '../collaboration/collaboration.module';
+import { TaskActivity } from '../entities/task-activity.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Task, User, Project, Label]),
+    TypeOrmModule.forFeature([Task, User, Project, Label, TaskActivity]),
     CollaborationModule,
   ],
   controllers: [TasksController],

@@ -11,6 +11,7 @@ import {
 import { Project } from './project.entity';
 import { Task } from './task.entity';
 import { Comment } from './comment.entity';
+import { TaskActivity } from './task-activity.entity';
 
 @Entity('users')
 export class User {
@@ -72,6 +73,9 @@ export class User {
 
   @OneToMany(() => Comment, (comment) => comment.author)
   comments?: Comment[];
+
+  @OneToMany(() => TaskActivity, (activity) => activity.user)
+  taskActivities?: TaskActivity[];
 
   @CreateDateColumn()
   createdAt?: Date;

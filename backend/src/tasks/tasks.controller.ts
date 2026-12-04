@@ -60,27 +60,48 @@ export class TasksController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateTaskDto) {
-    return this.tasksService.update(id, dto);
+  @UseGuards(JwtAuthGuard)
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateTaskDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.tasksService.update(id, dto, req.user.sub);
   }
 
   @Patch(':id/status')
-  updateStatus(@Param('id') id: string, @Body() dto: UpdateTaskStatusDto) {
-    return this.tasksService.updateStatus(id, dto);
+  @UseGuards(JwtAuthGuard)
+  updateStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdateTaskStatusDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.tasksService.updateStatus(id, dto, req.user.sub);
   }
 
   @Patch(':id/priority')
-  updatePriority(@Param('id') id: string, @Body() dto: UpdateTaskPriorityDto) {
-    return this.tasksService.updatePriority(id, dto);
+  @UseGuards(JwtAuthGuard)
+  updatePriority(
+    @Param('id') id: string,
+    @Body() dto: UpdateTaskPriorityDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.tasksService.updatePriority(id, dto, req.user.sub);
   }
 
   @Patch(':id/assignee')
-  updateAssignee(@Param('id') id: string, @Body() dto: UpdateTaskAssigneeDto) {
-    return this.tasksService.updateAssignee(id, dto);
+  @UseGuards(JwtAuthGuard)
+  updateAssignee(
+    @Param('id') id: string,
+    @Body() dto: UpdateTaskAssigneeDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.tasksService.updateAssignee(id, dto, req.user.sub);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.tasksService.remove(id);
+  @UseGuards(JwtAuthGuard)
+  remove(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    return this.tasksService.remove(id, req.user.sub);
   }
 }

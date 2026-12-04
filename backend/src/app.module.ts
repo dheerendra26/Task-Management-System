@@ -8,12 +8,14 @@ import { TasksModule } from './tasks/tasks.module';
 import { AuthModule } from './auth/auth.module';
 import { CommentsModule } from './comments/comments.module';
 import { CollaborationModule } from './collaboration/collaboration.module';
+import { ActivitiesModule } from './activities/activities.module';
 
 import { User } from './entities/user.entity';
 import { Project } from './entities/project.entity';
 import { Task } from './entities/task.entity';
 import { Comment } from './entities/comment.entity';
 import { Label } from './entities/label.entity';
+import { TaskActivity } from './entities/task-activity.entity';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -40,7 +42,7 @@ import { AppService } from './app.service';
             rejectUnauthorized: false,
           },
 
-          entities: [User, Project, Task, Comment, Label],
+          entities: [User, Project, Task, Comment, Label, TaskActivity],
           synchronize: true,
         };
       },
@@ -52,6 +54,7 @@ import { AppService } from './app.service';
     AuthModule,
     CommentsModule,
     CollaborationModule,
+    ActivitiesModule,
   ],
 
   controllers: [AppController],

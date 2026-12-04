@@ -11,6 +11,10 @@ import { IsNull, Repository } from 'typeorm';
 import { Comment } from '../entities/comment.entity';
 import { Task } from '../entities/task.entity';
 import { User } from '../entities/user.entity';
+import {
+  TaskActivity,
+  TaskActivityAction,
+} from '../entities/task-activity.entity';
 
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { UpdateCommentDto } from './dto/update-comment.dto';
@@ -27,6 +31,9 @@ export class CommentsService {
 
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+
+    @InjectRepository(TaskActivity)
+    private readonly taskActivityRepository: Repository<TaskActivity>,
 
     private readonly collaborationGateway: CollaborationGateway,
   ) {}
@@ -87,6 +94,20 @@ export class CommentsService {
     });
 
     const savedComment = await this.commentRepository.save(comment);
+
+    await this.taskActivityRepository.save(
+      this.taskActivityRepository.create({
+        task: { id: taskId },
+        user: { id: userId },
+        action: TaskActivityAction.COMMENT_ADDED,
+        details: {
+          commentId: savedComment.id,
+          content: savedComment.content,
+          isReply: Boolean(parentComment),
+          parentCommentId: parentComment?.id ?? null,
+        },
+      }),
+    );
 
     const createdComment = await this.commentRepository.findOne({
       where: {

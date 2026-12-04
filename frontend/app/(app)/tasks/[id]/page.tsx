@@ -41,6 +41,7 @@ import { useAuth } from "@/app/components/Auth/AuthContext";
 import { toTitleCase } from "@/helpers";
 import { Priority, TaskStatus } from "@/app/constants";
 import Image from "next/image";
+import ActivityFeed from "./ActivityFeed";
 
 type BackendPriority =
   | "no_priority"
@@ -1419,11 +1420,6 @@ export default function TaskDetailsPage() {
 
     try {
       const token = localStorage.getItem("accessToken");
-
-      console.log("Comments auth check:", {
-        hasToken: Boolean(token),
-        tokenLength: token?.length,
-      });
 
       const response = await apiRequest(
         `/tasks/${taskId}/comments?page=${page}&limit=10`,
@@ -3343,26 +3339,10 @@ export default function TaskDetailsPage() {
                     }`}
                 >
                   <div className="min-h-0 overflow-hidden">
-                    <div className="mt-5">
-                      <div className="flex gap-3">
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-red-500/10">
-                          <SignalHigh
-                            size={14}
-                            className="text-red-500"
-                          />
-                        </div>
-
-                        <div>
-                          <p className="text-sm font-medium text-foreground">
-                            Task
-                          </p>
-
-                          <p className="mt-1 text-xs text-foreground-secondary">
-                            Task details are ready to edit
-                          </p>
-                        </div>
-                      </div>
-                    </div>
+                    <ActivityFeed
+                      taskId={taskId}
+                      enabled={showUpdates}
+                    />
                   </div>
                 </div>
               </section>

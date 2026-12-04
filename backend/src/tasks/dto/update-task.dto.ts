@@ -46,4 +46,11 @@ export class UpdateTaskDto {
     each: true,
   })
   labelIds?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', {
+    each: true,
+  })
+  memberIds?: string[];
 }

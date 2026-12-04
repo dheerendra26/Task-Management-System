@@ -3,8 +3,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 
 import { Task, TaskPriority, TaskStatus } from '../entities/task.entity';
+import {
+  TaskActivity,
+  TaskActivityAction,
+} from '../entities/task-activity.entity';
 import { Label } from '../entities/label.entity';
-
 import { User } from '../entities/user.entity';
 import { Project } from '../entities/project.entity';
 
@@ -32,8 +35,27 @@ export class TasksService {
     @InjectRepository(Label)
     private readonly labelRepository: Repository<Label>,
 
+    @InjectRepository(TaskActivity)
+    private readonly activityRepository: Repository<TaskActivity>,
+
     private readonly collaborationGateway: CollaborationGateway,
   ) {}
+
+  private async logActivity(
+    taskId: string,
+    userId: string,
+    action: TaskActivityAction,
+    details: Record<string, unknown> = {},
+  ) {
+    const activity = this.activityRepository.create({
+      task: { id: taskId } as Task,
+      user: { id: userId } as User,
+      action,
+      details,
+    });
+
+    return this.activityRepository.save(activity);
+  }
 
   async create(dto: CreateTaskDto, userId: string) {
     const project = await this.projectRepository.findOne({
@@ -112,7 +134,7 @@ export class TasksService {
         throw new NotFoundException('Parent task not found');
       }
 
-      if (parentTask?.project?.id !== project.id) {
+      if (parentTask.project?.id !== project.id) {
         throw new NotFoundException(
           'Parent task belongs to a different project',
         );
@@ -162,7 +184,16 @@ export class TasksService {
 
     const savedTask = await this.taskRepository.save(task);
 
-    return this.findOne(savedTask?.id);
+    await this.logActivity(
+      savedTask.id!,
+      userId,
+      TaskActivityAction.TASK_CREATED,
+      {
+        title: savedTask.title,
+      },
+    );
+
+    return this.findOne(savedTask.id);
   }
 
   async findAll(query: TaskQueryDto, userId: string) {
@@ -333,6 +364,11 @@ export class TasksService {
 
     const savedSubtask = await this.taskRepository.save(subtask);
 
+    await this.logActivity(taskId, userId, TaskActivityAction.SUBTASK_CREATED, {
+      subtaskId: savedSubtask.id,
+      title: savedSubtask.title,
+    });
+
     const createdSubtask = await this.findOne(savedSubtask.id);
 
     this.collaborationGateway.emitToTask(taskId, 'subtask.created', {
@@ -342,26 +378,74 @@ export class TasksService {
     return createdSubtask;
   }
 
-  async update(id: string, dto: UpdateTaskDto) {
+  async update(id: string, dto: UpdateTaskDto, userId: string) {
     const task = await this.findOne(id);
+    const parentTaskId = task.parentTask?.id ?? null;
 
-    if (dto.title !== undefined) {
+    const pendingActivities: {
+      action: TaskActivityAction;
+      details: Record<string, unknown>;
+    }[] = [];
+
+    const changes: Record<string, unknown> = {};
+
+    if (dto.title !== undefined && dto.title !== task.title) {
+      changes.title = {
+        oldValue: task.title,
+        newValue: dto.title,
+      };
       task.title = dto.title;
     }
 
-    if (dto.description !== undefined) {
+    if (dto.description !== undefined && dto.description !== task.description) {
+      changes.description = {
+        oldValue: task.description,
+        newValue: dto.description ?? null,
+      };
       task.description = dto.description ?? null;
     }
 
-    if (dto.status !== undefined) {
+    if (dto.status !== undefined && dto.status !== task.status) {
+      pendingActivities.push({
+        action: TaskActivityAction.STATUS_CHANGED,
+        details: {
+          oldValue: task.status,
+          newValue: dto.status,
+        },
+      });
       task.status = dto.status;
     }
 
-    if (dto.priority !== undefined) {
+    if (dto.priority !== undefined && dto.priority !== task.priority) {
+      pendingActivities.push({
+        action: TaskActivityAction.PRIORITY_CHANGED,
+        details: {
+          oldValue: task.priority,
+          newValue: dto.priority,
+        },
+      });
       task.priority = dto.priority;
     }
 
     if (dto.dueDate !== undefined) {
+      const oldDueDate = task.dueDate
+        ? new Date(task.dueDate).toISOString().slice(0, 10)
+        : null;
+
+      const newDueDate = dto.dueDate
+        ? new Date(dto.dueDate).toISOString().slice(0, 10)
+        : null;
+
+      if (oldDueDate !== newDueDate) {
+        pendingActivities.push({
+          action: TaskActivityAction.DUE_DATE_CHANGED,
+          details: {
+            oldValue: oldDueDate,
+            newValue: newDueDate,
+          },
+        });
+      }
+
       task.dueDate = dto.dueDate ? new Date(dto.dueDate) : null;
     }
 
@@ -380,6 +464,8 @@ export class TasksService {
     }
 
     if (dto.assigneeId !== undefined) {
+      const oldAssigneeId = task.assignee?.id ?? null;
+
       if (dto.assigneeId === null) {
         task.assignee = null;
       } else {
@@ -395,63 +481,227 @@ export class TasksService {
 
         task.assignee = assignee;
       }
+
+      const newAssigneeId = task.assignee?.id ?? null;
+
+      if (oldAssigneeId !== newAssigneeId) {
+        pendingActivities.push({
+          action: TaskActivityAction.ASSIGNEE_CHANGED,
+          details: {
+            oldValue: oldAssigneeId,
+            newValue: newAssigneeId,
+          },
+        });
+      }
+    }
+
+    if (dto.memberIds !== undefined) {
+      const oldMembers = task.members ?? [];
+      const uniqueMemberIds = [...new Set(dto.memberIds)];
+
+      const newMembers = uniqueMemberIds.length
+        ? await this.userRepository.find({
+            where: {
+              id: In(uniqueMemberIds),
+            },
+          })
+        : [];
+
+      if (newMembers.length !== uniqueMemberIds.length) {
+        throw new NotFoundException('One or more members were not found');
+      }
+
+      const oldMemberIds = new Set(oldMembers.map((member) => member.id));
+      const newMemberIds = new Set(newMembers.map((member) => member.id));
+
+      for (const member of newMembers) {
+        if (!oldMemberIds.has(member.id)) {
+          pendingActivities.push({
+            action: TaskActivityAction.MEMBER_ADDED,
+            details: {
+              memberId: member.id,
+              memberName: member.name,
+            },
+          });
+        }
+      }
+
+      for (const member of oldMembers) {
+        if (!newMemberIds.has(member.id)) {
+          pendingActivities.push({
+            action: TaskActivityAction.MEMBER_REMOVED,
+            details: {
+              memberId: member.id,
+              memberName: member.name,
+            },
+          });
+        }
+      }
+
+      task.members = newMembers;
+    }
+
+    if (dto.labelIds !== undefined) {
+      const oldLabels = task.labels ?? [];
+      const uniqueLabelIds = [...new Set(dto.labelIds)];
+
+      const newLabels = uniqueLabelIds.length
+        ? await this.labelRepository.find({
+            where: {
+              id: In(uniqueLabelIds),
+            },
+          })
+        : [];
+
+      if (newLabels.length !== uniqueLabelIds.length) {
+        throw new NotFoundException('One or more labels were not found');
+      }
+
+      const oldLabelIds = oldLabels.map((label) => label.id).sort();
+      const newLabelIds = newLabels.map((label) => label.id).sort();
+
+      if (JSON.stringify(oldLabelIds) !== JSON.stringify(newLabelIds)) {
+        pendingActivities.push({
+          action: TaskActivityAction.LABEL_CHANGED,
+          details: {
+            oldLabels: oldLabels.map((label) => ({
+              id: label.id,
+              name: label.name,
+            })),
+            newLabels: newLabels.map((label) => ({
+              id: label.id,
+              name: label.name,
+            })),
+          },
+        });
+      }
+
+      task.labels = newLabels;
     }
 
     const updatedTask = await this.taskRepository.save(task);
 
+    if (Object.keys(changes).length > 0) {
+      pendingActivities.push({
+        action: TaskActivityAction.TASK_UPDATED,
+        details: { changes },
+      });
+    }
+
+    if (parentTaskId && pendingActivities.length > 0) {
+      await this.logActivity(
+        parentTaskId,
+        userId,
+        TaskActivityAction.SUBTASK_UPDATED,
+        {
+          subtaskId: updatedTask.id,
+          title: updatedTask.title,
+          updates: pendingActivities.map((activity) => ({
+            action: activity.action,
+            details: activity.details,
+          })),
+        },
+      );
+    } else {
+      for (const activity of pendingActivities) {
+        await this.logActivity(id, userId, activity.action, activity.details);
+      }
+    }
+
     return this.findOne(updatedTask.id);
   }
 
-  async updateStatus(id: string, dto: UpdateTaskStatusDto) {
+  async updateStatus(id: string, dto: UpdateTaskStatusDto, userId: string) {
     const task = await this.findOne(id);
+    const oldStatus = task.status;
 
-    task.status = dto.status;
-
-    const updatedTask = await this.taskRepository.save(task);
-
-    return this.findOne(updatedTask.id);
-  }
-
-  async updatePriority(id: string, dto: UpdateTaskPriorityDto) {
-    const task = await this.findOne(id);
-
-    task.priority = dto.priority;
-
-    const updatedTask = await this.taskRepository.save(task);
-
-    return this.findOne(updatedTask.id);
-  }
-
-  async updateAssignee(id: string, dto: UpdateTaskAssigneeDto) {
-    const task = await this.findOne(id);
-
-    if (!dto.assigneeId) {
-      task.assignee = null;
+    if (oldStatus !== dto.status) {
+      task.status = dto.status;
 
       const updatedTask = await this.taskRepository.save(task);
+
+      await this.logActivity(id, userId, TaskActivityAction.STATUS_CHANGED, {
+        oldValue: oldStatus,
+        newValue: dto.status,
+      });
 
       return this.findOne(updatedTask.id);
     }
 
-    const user = await this.userRepository.findOne({
-      where: {
-        id: dto.assigneeId,
-      },
-    });
-
-    if (!user) {
-      throw new NotFoundException('Assignee not found');
-    }
-
-    task.assignee = user;
-
-    const updatedTask = await this.taskRepository.save(task);
-
-    return this.findOne(updatedTask.id);
+    return task;
   }
 
-  async remove(id: string) {
+  async updatePriority(id: string, dto: UpdateTaskPriorityDto, userId: string) {
     const task = await this.findOne(id);
+    const oldPriority = task.priority;
+
+    if (oldPriority !== dto.priority) {
+      task.priority = dto.priority;
+
+      const updatedTask = await this.taskRepository.save(task);
+
+      await this.logActivity(id, userId, TaskActivityAction.PRIORITY_CHANGED, {
+        oldValue: oldPriority,
+        newValue: dto.priority,
+      });
+
+      return this.findOne(updatedTask.id);
+    }
+
+    return task;
+  }
+
+  async updateAssignee(id: string, dto: UpdateTaskAssigneeDto, userId: string) {
+    const task = await this.findOne(id);
+    const oldAssigneeId = task.assignee?.id ?? null;
+
+    if (!dto.assigneeId) {
+      task.assignee = null;
+    } else {
+      const user = await this.userRepository.findOne({
+        where: {
+          id: dto.assigneeId,
+        },
+      });
+
+      if (!user) {
+        throw new NotFoundException('Assignee not found');
+      }
+
+      task.assignee = user;
+    }
+
+    const newAssigneeId = task.assignee?.id ?? null;
+
+    if (oldAssigneeId !== newAssigneeId) {
+      const updatedTask = await this.taskRepository.save(task);
+
+      await this.logActivity(id, userId, TaskActivityAction.ASSIGNEE_CHANGED, {
+        oldValue: oldAssigneeId,
+        newValue: newAssigneeId,
+      });
+
+      return this.findOne(updatedTask.id);
+    }
+
+    return task;
+  }
+
+  async remove(id: string, userId: string) {
+    const task = await this.findOne(id);
+    const parentTaskId = task.parentTask?.id;
+
+    if (parentTaskId) {
+      await this.logActivity(
+        parentTaskId,
+        userId,
+        TaskActivityAction.SUBTASK_DELETED,
+        {
+          subtaskId: task.id,
+          title: task.title,
+        },
+      );
+    }
 
     await this.taskRepository.remove(task);
 
