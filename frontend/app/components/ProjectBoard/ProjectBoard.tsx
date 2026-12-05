@@ -2,6 +2,8 @@
 
 import { apiRequest } from "@/lib/api";
 
+import { useRouter } from "next/navigation";
+
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { createPortal } from "react-dom";
@@ -350,18 +352,26 @@ function ProjectRow({
   actionOpen,
   onOpenActions,
   onPriorityChange,
+  onOpenProject,
 }: {
   project: Project;
   actionOpen: boolean;
   onOpenActions: (projectId: string) => void;
   onPriorityChange: (projectId: string, priority: Priority) => void;
+  onOpenProject: (projectId: string) => void;
 }) {
   const actionButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
     <div className="grid min-w-212.5 grid-cols-[minmax(240px,1fr)_140px_160px_150px_140px] items-center border-b border-border last:border-b-0">
-      <div className="px-3 py-3 text-sm font-medium text-foreground">
-        {project.title}
+      <div className="px-3 py-3">
+        <button
+          type="button"
+          onClick={() => onOpenProject(project.id)}
+          className="text-left text-sm font-medium text-foreground hover:text-primary hover:underline"
+        >
+          {project.title}
+        </button>
       </div>
 
       <div className="justify-self-center py-3">
@@ -410,11 +420,13 @@ function ProjectCard({
   actionOpen,
   onOpenActions,
   onPriorityChange,
+  onOpenProject,
 }: {
   project: Project;
   actionOpen: boolean;
   onOpenActions: (projectId: string) => void;
   onPriorityChange: (projectId: string, priority: Priority) => void;
+  onOpenProject: (projectId: string) => void;
 }) {
   const actionButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -422,9 +434,13 @@ function ProjectCard({
     <div className="mx-3 mb-3 rounded-md border border-border bg-background p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-medium leading-5 text-foreground">
+          <button
+            type="button"
+            onClick={() => onOpenProject(project.id)}
+            className="text-left text-sm font-medium leading-5 text-foreground hover:text-primary hover:underline"
+          >
             {project.title}
-          </h3>
+          </button>
 
           {project.description && (
             <p className="mt-1 text-xs text-foreground-secondary">
@@ -481,6 +497,12 @@ function ProjectCard({
 }
 
 export default function ProjectBoard() {
+  const router = useRouter();
+
+  const openProjectTasks = (projectId: string) => {
+    router.push(`/tasks?project=${encodeURIComponent(projectId)}`);
+  };
+
   const { user } = useAuth();
 
   const [selectedFields, setSelectedFields] =
@@ -723,6 +745,7 @@ export default function ProjectBoard() {
                       setOpenActionProjectId(projectId || null)
                     }
                     onPriorityChange={updateProjectPriority}
+                    onOpenProject={openProjectTasks}
                   />
                 ))}
 
@@ -781,6 +804,7 @@ export default function ProjectBoard() {
                       setOpenActionProjectId(projectId || null)
                     }
                     onPriorityChange={updateProjectPriority}
+                    onOpenProject={openProjectTasks}
                   />
                 ))}
 

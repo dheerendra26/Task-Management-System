@@ -80,45 +80,38 @@ export default function BoardActions({
     }
   }, [isSearchOpen]);
 
+
+  const isSearchOpenRef = useRef(isSearchOpen);
+
+  isSearchOpenRef.current = isSearchOpen;
+
   useEffect(() => {
-    const handleKeyDown = (
-      event: KeyboardEvent,
-    ) => {
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (
-        (event.metaKey ||
-          event.ctrlKey) &&
-        event.key.toLowerCase() ===
-        "f"
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        event.key.toLowerCase() === "f"
       ) {
         event.preventDefault();
-
         setIsSearchOpen(true);
-
-        requestAnimationFrame(() => {
-          inputRef.current?.focus();
-        });
+        return;
       }
 
       if (
         event.key === "Escape" &&
-        isSearchOpen
+        isSearchOpenRef.current
       ) {
         setIsSearchOpen(false);
       }
     };
 
-    window.addEventListener(
-      "keydown",
-      handleKeyDown,
-    );
+    document.addEventListener("keydown", handleKeyDown, true);
 
     return () => {
-      window.removeEventListener(
-        "keydown",
-        handleKeyDown,
-      );
+      document.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [isSearchOpen]);
+  }, []);
+
 
   const closeSearch = () => {
     setIsSearchOpen(false);

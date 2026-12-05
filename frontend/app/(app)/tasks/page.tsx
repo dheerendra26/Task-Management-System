@@ -1,5 +1,10 @@
-import TaskBoard from "../../components/TaskBoard/TaskBoard";
+import { Suspense } from "react";
+import TaskBoard from "@/app/components/TaskBoard/TaskBoard";
 
 export default function TasksPage() {
-  return <TaskBoard />;
+  return (
+    <Suspense fallback={<div>Loading tasks...</div>}>
+      <TaskBoard />
+    </Suspense>
+  );
 }

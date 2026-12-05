@@ -44,6 +44,7 @@ import { useAuth } from "../Auth/AuthContext";
 
 import {
   useRouter,
+  useSearchParams,
 } from "next/navigation";
 import { Priority, TaskStatus } from "@/app/constants";
 
@@ -1950,6 +1951,9 @@ export default function TaskBoard() {
   const router =
     useRouter();
 
+  const searchParams = useSearchParams();
+  const selectedProjectId = searchParams.get("project");
+
   const isGuest =
     user?.isGuest === true;
 
@@ -2102,7 +2106,10 @@ export default function TaskBoard() {
         try {
           const response =
             await apiRequest(
-              `/tasks?limit=100`,
+              `/tasks?limit=100${selectedProjectId
+                ? `&project=${encodeURIComponent(selectedProjectId)}`
+                : ""
+              }`,
               {
                 headers: {
                   Authorization:
@@ -2177,6 +2184,7 @@ export default function TaskBoard() {
   }, [
     user,
     isGuest,
+    selectedProjectId,
   ]);
 
   useEffect(() => {
@@ -2211,12 +2219,10 @@ export default function TaskBoard() {
             BackendProject[] =
             response.data;
 
-          if (
-            projects.length > 0
-          ) {
-            setProjectId(
-              projects[0].id,
-            );
+          if (selectedProjectId) {
+            setProjectId(selectedProjectId);
+          } else if (projects.length > 0) {
+            setProjectId(projects[0].id);
           }
         } catch (error) {
           console.error(
@@ -2230,6 +2236,7 @@ export default function TaskBoard() {
   }, [
     user?.id,
     isGuest,
+    selectedProjectId,
   ]);
 
   const changeTaskLocally = (
