@@ -11,6 +11,7 @@ import {
   SignalMedium,
   Tag,
   Users,
+  ListFilter,
 } from "lucide-react";
 import { Priority, Status } from "@/app/constants";
 
@@ -45,7 +46,7 @@ const categories: {
 }[] = [
     {
       name: "Status",
-      icon: Signal,
+      icon: ListFilter,
     },
     {
       name: "Priority",
@@ -403,8 +404,8 @@ export default function TaskFilter({ onChange }: TaskFilterProps) {
                     }
                   }}
                   className={`flex h-9 w-full items-center gap-2.5 rounded-md px-3 text-foreground transition-colors ${selected
-                      ? "bg-surface-secondary"
-                      : "hover:bg-surface-secondary"
+                    ? "bg-surface-secondary"
+                    : "hover:bg-surface-secondary"
                     }`}
                 >
                   <Icon size={18} strokeWidth={1.8} className="shrink-0" />

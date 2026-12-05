@@ -25,6 +25,7 @@ import {
   SignalMedium,
   Tag,
   User,
+  ListFilter,
 } from "lucide-react";
 
 import type {
@@ -1063,7 +1064,7 @@ function TaskActionMenu({
             : "hover:bg-surface-secondary"
             }`}
         >
-          <Signal
+          <ListFilter
             size={18}
             strokeWidth={1.8}
           />

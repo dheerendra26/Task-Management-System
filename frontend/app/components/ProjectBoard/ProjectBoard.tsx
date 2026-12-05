@@ -755,14 +755,6 @@ export default function ProjectBoard() {
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => setIsAddProjectOpen(true)}
-                  className="flex h-12 items-center gap-1 px-3 text-sm font-medium text-foreground hover:bg-surface-secondary"
-                >
-                  <Plus size={16} />
-                  Add Project
-                </button>
               </div>
             </div>
           ) : (
@@ -776,22 +768,6 @@ export default function ProjectBoard() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsAddProjectOpen(true)}
-                    className="flex h-5 w-5 items-center justify-center rounded-md hover:bg-background"
-                  >
-                    <Plus size={14} strokeWidth={2} />
-                  </button>
-
-                  <button
-                    type="button"
-                    className="flex h-5 w-5 items-center justify-center rounded-md hover:bg-background"
-                  >
-                    <MoreHorizontal size={14} strokeWidth={2} />
-                  </button>
-                </div>
               </div>
 
               <div className="flex flex-col">
@@ -815,17 +791,6 @@ export default function ProjectBoard() {
                 )}
               </div>
 
-              <div className="flex h-13 items-center px-3">
-                <button
-                  type="button"
-                  onClick={() => setIsAddProjectOpen(true)}
-                  className="flex h-6 items-center gap-1 rounded-full px-2 text-xs font-medium text-foreground hover:bg-background"
-                >
-                  <Plus size={12} strokeWidth={2} />
-
-                  <span>Add Project</span>
-                </button>
-              </div>
             </section>
           )}
         </div>
