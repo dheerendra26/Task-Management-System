@@ -510,67 +510,25 @@ function getAllTasks(
   );
 }
 
-function PriorityBadge({
-  priority,
-}: {
-  priority: Priority;
-}) {
-  const priorityConfig: Record<
-    Priority,
-    {
-      icon: React.ElementType;
-      className: string;
-    }
-  > = {
-    "No Priority": {
-      icon: Signal,
-      className:
-        "text-foreground-secondary",
-    },
-    Urgent: {
-      icon: SignalHigh,
-      className:
-        "text-red-600 dark:text-red-400",
-    },
-    High: {
-      icon: SignalHigh,
-      className:
-        "text-orange-500 dark:text-orange-400",
-    },
-    Medium: {
-      icon: SignalMedium,
-      className:
-        "text-primary",
-    },
-    Low: {
-      icon: SignalLow,
-      className:
-        "text-primary opacity-70",
-    },
-  };
+const priorityStyles: Partial<Record<Priority, string>> = {
+  High: "text-[#EF4444]",
+  Medium: "text-[#F97316]",
+  Low: "text-[#9CA3AF]",
+  Urgent: "text-[#DC2626]",
+};
 
-  const config =
-    priorityConfig[priority];
-
-  const Icon =
-    config.icon;
+function PriorityBadge({ priority }: { priority: Priority }) {
+  const Icon = priority === "Low" ? SignalLow : SignalHigh;
 
   return (
     <div
-      className={`flex items-center gap-1 ${config.className}`}
+      className={`flex items-center gap-1 ${priorityStyles[priority] ?? "text-foreground"}`}
     >
-      <Icon
-        size={12}
-        strokeWidth={2}
-      />
-
-      <span className="text-xs font-medium">
-        {priority}
-      </span>
+      <Icon size={12} strokeWidth={2} />
+      <span className="text-xs font-medium">{priority}</span>
     </div>
   );
 }
-
 function MemberAvatar({
   member,
   avatar,
