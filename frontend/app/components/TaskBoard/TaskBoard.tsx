@@ -261,6 +261,7 @@ function StatusBadge({
   );
 }
 
+function PriorityBadge({ priority }: { priority: Priority }) {
   const Icon = priority === "Low" ? SignalLow : SignalHigh;
 
   return (
