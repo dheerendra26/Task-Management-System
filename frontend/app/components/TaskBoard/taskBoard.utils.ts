@@ -74,7 +74,7 @@ export const GUEST_TASKS_KEY =
 export const GUEST_PROJECT_ID =
   "guest-local-project";
 
-const initialSections: TaskSection[] = [
+export const initialSections: TaskSection[] = [
   {
     id: "todo",
     title: "To Do",
@@ -97,7 +97,7 @@ const initialSections: TaskSection[] = [
   },
 ];
 
-const initialFilters: FilterState = {
+export const initialFilters: FilterState = {
   status: [],
   priority: [],
   members: [],
@@ -107,7 +107,7 @@ const initialFilters: FilterState = {
   reporter: [],
 };
 
-const priorityLabels: Record<
+export const priorityLabels: Record<
   BackendTask["priority"],
   Priority
 > = {
@@ -118,7 +118,7 @@ const priorityLabels: Record<
   low: "Low",
 };
 
-const priorityToBackend: Record<
+export const priorityToBackend: Record<
   Priority,
   BackendTask["priority"]
 > = {
@@ -129,7 +129,7 @@ const priorityToBackend: Record<
   Low: "low",
 };
 
-const statusLabels: Record<
+export const statusLabels: Record<
   TaskStatus,
   FilterState["status"][number]
 > = {
@@ -139,7 +139,7 @@ const statusLabels: Record<
   on_hold: "On Hold",
 };
 
-const statusOptions: {
+export const statusOptions: {
   value: TaskStatus;
   label: string;
 }[] = [
@@ -161,7 +161,7 @@ const statusOptions: {
     },
   ];
 
-const priorityOptions: Priority[] = [
+export const priorityOptions: Priority[] = [
   "No Priority",
   "Urgent",
   "High",
@@ -276,11 +276,9 @@ export function getAllTasks(
   );
 }
 
-const priorityStyles: Partial<Record<Priority, string>> = {
+export const priorityStyles: Partial<Record<Priority, string>> = {
   High: "text-[#EF4444]",
   Medium: "text-[#F97316]",
   Low: "text-[#9CA3AF]",
   Urgent: "text-[#DC2626]",
 };
-
-function PriorityBadge({ priority }: { priority: Priority }) {
