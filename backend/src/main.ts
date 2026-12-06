@@ -27,4 +27,7 @@ async function bootstrap() {
   console.log('✅ Database connected successfully');
 }
 
-bootstrap();
+void bootstrap().catch((error: unknown) => {
+  console.error('Application failed to start:', error);
+  process.exitCode = 1;
+});

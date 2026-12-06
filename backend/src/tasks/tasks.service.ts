@@ -141,7 +141,7 @@ export class TasksService {
       }
     }
 
-    let labels: Label[] = [];
+    const labels: Label[] = [];
 
     if (dto.labels?.length) {
       for (const labelName of dto.labels) {

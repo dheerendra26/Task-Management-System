@@ -9,10 +9,25 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Server, Socket } from 'socket.io';
+import { DefaultEventsMap, Server, Socket } from 'socket.io';
 
 import { Task } from '../entities/task.entity';
 import { User } from '../entities/user.entity';
+
+type CollaborationSocketData = {
+  user?: {
+    sub: string;
+    email?: string;
+    isGuest: boolean;
+  };
+};
+
+type CollaborationSocket = Socket<
+  DefaultEventsMap,
+  DefaultEventsMap,
+  DefaultEventsMap,
+  CollaborationSocketData
+>;
 
 @WebSocketGateway({
   cors: {
@@ -35,11 +50,11 @@ export class CollaborationGateway {
     private readonly userRepository: Repository<User>,
   ) {}
 
-  handleConnection(socket: Socket) {
+  handleConnection(socket: CollaborationSocket) {
     try {
-      const token = socket.handshake.auth?.token;
+      const token: unknown = socket.handshake.auth?.token;
 
-      if (!token) {
+      if (typeof token !== 'string') {
         socket.disconnect();
         return;
       }
@@ -61,7 +76,7 @@ export class CollaborationGateway {
   @SubscribeMessage('join-task')
   async handleJoinTask(
     @MessageBody() taskId: string,
-    @ConnectedSocket() socket: Socket,
+    @ConnectedSocket() socket: CollaborationSocket,
   ) {
     const user = socket.data.user;
 
@@ -98,7 +113,7 @@ export class CollaborationGateway {
       };
     }
 
-    socket.join(`task:${taskId}`);
+    await socket.join(`task:${taskId}`);
 
     return {
       event: 'joined-task',
@@ -107,11 +122,11 @@ export class CollaborationGateway {
   }
 
   @SubscribeMessage('leave-task')
-  handleLeaveTask(
+  async handleLeaveTask(
     @MessageBody() taskId: string,
-    @ConnectedSocket() socket: Socket,
+    @ConnectedSocket() socket: CollaborationSocket,
   ) {
-    socket.leave(`task:${taskId}`);
+    await socket.leave(`task:${taskId}`);
 
     return {
       event: 'left-task',
@@ -122,7 +137,7 @@ export class CollaborationGateway {
   @SubscribeMessage('task.typing.start')
   async handleTypingStart(
     @MessageBody() taskId: string,
-    @ConnectedSocket() socket: Socket,
+    @ConnectedSocket() socket: CollaborationSocket,
   ) {
     const user = socket.data.user;
 
@@ -146,7 +161,7 @@ export class CollaborationGateway {
   @SubscribeMessage('task.typing.stop')
   handleTypingStop(
     @MessageBody() taskId: string,
-    @ConnectedSocket() socket: Socket,
+    @ConnectedSocket() socket: CollaborationSocket,
   ) {
     const user = socket.data.user;
 

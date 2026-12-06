@@ -1,30 +1,35 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+import { afterAll, beforeAll, describe, it } from '@jest/globals';
+import { Server } from 'node:http';
 import request from 'supertest';
+
 import { AppModule } from './../src/app.module';
-import { afterEach, beforeEach, describe, it } from 'node:test';
 
 describe('AppController (e2e)', () => {
-  let app: INestApplication;
+  let app: INestApplication | undefined;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
-  });
+  }, 30000);
 
   it('/ (GET)', async () => {
-    await request(app.getHttpServer())
+    if (!app) {
+      throw new Error('Application was not initialized');
+    }
+
+    await request(app.getHttpServer() as Server)
       .get('/')
       .expect(200)
       .expect('Hello World!');
   });
 
-  afterEach(async () => {
-    await app.close();
-  });
+  afterAll(async () => {
+    await app?.close();
+  }, 30000);
 });
-
