@@ -40,7 +40,6 @@ import {
 import { useAuth } from "@/app/components/Auth/AuthContext";
 import { toTitleCase } from "@/helpers";
 import { Priority, TaskStatus } from "@/app/constants";
-import Image from "next/image";
 import ActivityFeed from "./ActivityFeed";
 
 type BackendPriority =
